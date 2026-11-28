@@ -8,11 +8,9 @@ from pathlib import Path
 
 # ---------- paths ----------
 ROOT = Path(__file__).resolve().parent.parent
-RAW_DIR = ROOT / "data" / "raw"
 PROCESSED_DIR = ROOT / "data" / "processed"
 RESULTS_DIR = ROOT / "results"
 RATES_PATH = PROCESSED_DIR / "rates.npy"
-TRACT_TO_CELL_PATH = PROCESSED_DIR / "tract_to_cell.csv"
 
 # ---------- world and time (section 3) ----------
 GRID_ROWS = 20
@@ -94,15 +92,32 @@ TUNE_GRID = {
     "EPS_DECAY": [0.99, 0.995, 0.999],
 }
 
-# ---------- data pipeline (section 11) ----------
-CENTER_ZIP = 92101
-N_ZIPS = 40
-MIN_ZIP_INCIDENTS = 500
-BIN_METHOD = "rank"                   # "rank" works better thn "width"
-TRIM_PCT = 2
-N_YEARS = 3
-DROP_MIDNIGHT = False
-RATE_FLOOR_FRACTION = 0.01             # floor = 0.01 * mean cell-hour rate
+# ---------- synthetic city (replaces the real data pipeline) ----------
+SYNTH_SEED = 42            # fixed seed: everyone on the team gets the same city
+BASELINE_SHARE = 0.05      # 5% of all crime is spread evenly over the whole grid
+NOISE_SIGMA = 0.20         # random per-cell variation, so the map isn't perfectly smooth
+RATE_FLOOR_FRACTION = 0.01 # floor = 0.01 * mean cell-hour rate (no cell is exactly 0)
+
+# Each zone type has a time-of-day pattern: (peak_hour, width_in_hours, floor)
+# peak_hour = busiest hour, width = how spread out the peak is,
+# floor = how much crime stays at the quietest hours (relative to the peak)
+ZONE_PROFILES = {
+    "downtown":    (15, 4.0, 0.15),   # afternoon / early evening
+    "nightlife":   (23, 2.5, 0.05),   # late night
+    "commercial":  (13, 3.0, 0.10),   # midday
+    "residential": (19, 3.0, 0.30),   # evening, stays fairly flat
+}
+
+# Hotspots: (row, col, spread_in_cells, weight, zone_type)
+# spread = how many squares the hotspot reaches, weight = how much crime it gets
+HOTSPOTS = [
+    (9, 10, 2.0, 1.00, "downtown"),
+    (5, 14, 1.3, 0.60, "nightlife"),
+    (15, 4, 1.6, 0.55, "commercial"),
+    (4, 4, 1.5, 0.40, "residential"),
+    (16, 16, 1.8, 0.40, "residential"),
+    (12, 12, 1.2, 0.35, "nightlife"),
+]
 
 # ---------- tiny test grid (section 11) ----------
 TINY = {
@@ -126,5 +141,3 @@ def detect_prob(d):
 # ---------- extra names the cleaning notebook uses ----------
 GRID_SIZE = GRID_ROWS                  # the notebook calls the grid size GRID_SIZE
 INTERVAL_MINUTES = 15
-RAW_PATH = RAW_DIR / "CIBRS_Group_A_Public_Crime_Data_20261113.csv"
-CENSUS_PATH = RAW_DIR / "2025_gaz_tracts_06.txt"
