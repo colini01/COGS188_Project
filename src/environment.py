@@ -61,7 +61,7 @@ class CityGridEnv:
         self.total_caught_crimes = 0
         self.expected_caught_crimes = 0.0
 
-        return self.get_state() 
+        return self.positions
 
     #end of day (all step counts)
     def is_terminal_state(self):
