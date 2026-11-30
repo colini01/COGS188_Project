@@ -60,6 +60,8 @@ class CityGridEnv:
         self.total_true_crimes = 0
         self.total_caught_crimes = 0
         self.expected_caught_crimes = 0.0
+        self.last_true = []
+        self.last_caught = []
 
         return self.positions
 
@@ -127,6 +129,8 @@ class CityGridEnv:
         self.total_true_crimes += len(true_crimes) #adds the generated crimes to running total caught/not
         caught, reward = self.evaluate_detection(true_crimes)
         self.total_caught_crimes += len(caught)
+        self.last_true = true_crimes
+        self.last_caught = caught
 
         self.recorded_map *= RECORD_DECAY
         for r, c in caught:

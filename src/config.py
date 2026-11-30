@@ -40,6 +40,9 @@ FIXED_ROUTES = [
     (12, 17, 7, 12),     # unit 2
 ]
 
+# ---------- state summary ----------
+LEVEL_THRESHOLDS = (0.5, 2.0)
+
 # ---------- crime generation (section 5) ----------
 DAILY_CRIMES = 150                     # expected true crimes per episode
 
