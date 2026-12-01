@@ -110,7 +110,7 @@ class CrimeSim:
         )
 
 #------ Runs one full day, returns (team_reward, catch_rate)
-def run_episode(sim, policy, seed=None, save_path=RESULTS_DIR):
+def run_episode(sim, policy, seed=None, save_path=None): #changed to save_path =None to avoid saving by default
     states, done, total = sim.reset(seed), False, 0.0
     while not done:
         states, rewards, done, info = sim.step([policy(s) for s in states])
