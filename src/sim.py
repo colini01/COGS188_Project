@@ -16,20 +16,26 @@ from config import (
     N_UNITS,
     RATES_PATH, 
     time_block,
+    DISPATCH_ON,
 )
+from dispatch import Dispatcher
+
 
 assert len(LEVEL_THRESHOLDS) + 1 == N_LEVELS
 
 class CrimeSim:
-    def __init__(self, seed=None, n_units=N_UNITS, rates_path=RATES_PATH):
+    def __init__(self, seed=None, n_units=N_UNITS, rates_path=RATES_PATH, dispatch=None):
         self.env = CityGridEnv(rates_path=rates_path, n_units=n_units, seed=seed)
         self.n_units = self.env.n_units
+        self.dispatch = DISPATCH_ON if dispatch is None else dispatch   # on/off switch for A* dispatch
+        self.dispatcher = Dispatcher(self.n_units)
         self.reset()
 
     def reset(self, seed=None):
         if seed is not None:
             np.random.seed(seed)
         self.env.reset()
+        self.dispatcher.reset()
         self.log = {"pos": [], "true": [], "recorded": []}
         return self._states()
 
@@ -41,9 +47,17 @@ class CrimeSim:
         if env.is_terminal_state():
             raise RuntimeError("episode is over; call reset()")
 
+        # dispatch (if on) takes over the units that are answering a call
+        overridden = []
+        if self.dispatch:
+            actions, overridden = self.dispatcher.override(actions, env.positions, env.step_count)
+
         # environment does: move units, generate true crimes, detect, update env.recorded_map,
         # and stores this step's crimes in env.last_true / env.last_caught
         team_reward = env.take_action(list(actions))
+
+        if self.dispatch:         # uncaught crimes may get called in for the next step
+            self.dispatcher.report(env.last_true, env.last_caught, env.step_count)
 
         true = self._to_grid(env.last_true)
         recorded = self._to_grid(env.last_caught)
@@ -58,7 +72,7 @@ class CrimeSim:
         self.log["recorded"].append(recorded.astype(np.uint8))
 
         done = env.is_terminal_state()
-        info = {"team_reward": float(team_reward)}
+        info = {"team_reward": float(team_reward), "overridden": overridden}
         if done:                                             # evaluation only, never in the state
             n_true = max(env.total_true_crimes, 1)
             info["true_total"] = env.total_true_crimes
