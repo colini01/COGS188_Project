@@ -77,6 +77,11 @@ OPT_Q0 = 5.0
 # ---------- dispatch with A* (section 10) ----------
 DISPATCH_ON = False
 
+REPORT_PROB = 0.5                      # chance an uncaught crime gets called in
+DISPATCH_MAX_DIST = 6                  # farthest path (in steps) a unit will travel to a call
+DISPATCH_TTL = 4                       # steps a call waits for a free unit before it expires
+MAX_DISPATCHED = 2                     # most units dispatched at once (keeps one on patrol)
+
 # ---------- experiments (section 12) ----------
 N_TRAIN_EPISODES = 2000
 N_EVAL_EPISODES = 100
