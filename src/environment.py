@@ -15,13 +15,15 @@ from config import (
     RECORD_DECAY,
     REWARD_PER_CATCH,
     detect_prob,
-    hour_of
+    hour_of,
+    DISP_ON,
 )
+from displacement import update_trace, displace
 
 #each object CityGridEnv is an instance of the simulated env
 class CityGridEnv:
 
-    def __init__(self, rates_path=RATES_PATH, n_units=N_UNITS, seed=None):
+    def __init__(self, rates_path=RATES_PATH, n_units=N_UNITS, seed=None, displacement=None):
         if seed is not None: 
             np.random.seed(seed)
             random.seed(seed)
@@ -30,6 +32,7 @@ class CityGridEnv:
             raise ValueError(f"n_units must be between 1 and {len(START_POSITIONS)}")
         
         self.n_units = n_units 
+        self.displacement = DISP_ON if displacement is None else displacement   # on/off switch, can be flipped any time
         self.n_actions = N_ACTIONS
 
         rates_p = Path(rates_path)
@@ -40,6 +43,7 @@ class CityGridEnv:
         self.positions = [] #current pos of every patrolcar/unit
         self.step_count = 0 #the time step 
         self.recorded_map = np.zeros((GRID_ROWS, GRID_COLS), dtype=np.float32) #grid of just zeros
+        self.trace = np.zeros((GRID_ROWS, GRID_COLS), dtype=np.float32) #fading count of recent patrol per cell
 
         self.total_true_crimes = 0 
         self.total_caught_crimes = 0 #actual ranodm catches
@@ -56,6 +60,7 @@ class CityGridEnv:
             self.positions.append(list(position))
 
         self.recorded_map = np.zeros((GRID_ROWS, GRID_COLS), dtype=np.float32)
+        self.trace = np.zeros((GRID_ROWS, GRID_COLS), dtype=np.float32)
 
         self.total_true_crimes = 0
         self.total_caught_crimes = 0
@@ -80,7 +85,12 @@ class CityGridEnv:
 #------ crime generator part =>
     def generate_true_crimes(self):
         hour = hour_of(self.step_count)
-        step_rate = self.rates[hour] / STEPS_PER_HOUR
+
+        rates_now = self.rates[hour]
+        if self.displacement:
+            rates_now = displace(rates_now, self.trace)
+        step_rate = rates_now / STEPS_PER_HOUR
+
         counts = np.random.poisson(step_rate)
 
         crimes = []
@@ -135,6 +145,9 @@ class CityGridEnv:
         self.recorded_map *= RECORD_DECAY
         for r, c in caught:
             self.recorded_map[r, c] += 1.0 #memory of past crime detection
+
+        if self.displacement:
+            self.trace = update_trace(self.trace, self.positions)
 
         self.step_count += 1
         return reward
