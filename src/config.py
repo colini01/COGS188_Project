@@ -82,6 +82,10 @@ DISPATCH_MAX_DIST = 6                  # farthest path (in steps) a unit will tr
 DISPATCH_TTL = 4                       # steps a call waits for a free unit before it expires
 MAX_DISPATCHED = 2                     # most units dispatched at once (keeps one on patrol)
 
+# ---------- modelling -----------
+NEIGHBOR_IDS = [1, 2, 3, 4] # Locations of neighbor cells, relative
+MOVE_TO_ACTION = {delta: a for a, delta in ACTIONS.items()} # Inverse of ACTIONS
+
 # ---------- experiments (section 12) ----------
 N_TRAIN_EPISODES = 2000
 N_EVAL_EPISODES = 100
