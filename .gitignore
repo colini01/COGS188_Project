@@ -1,2 +1,6 @@
 # Raw dataset
 data/raw/
+results/qtables/
+results/quick/
+__pycache__/
+.DS_Store
