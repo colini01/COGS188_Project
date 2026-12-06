@@ -18,12 +18,15 @@ from config import (
 
 
 class SarsaAgent:
-    def __init__(self, q0=0.0, seed=None, explorer=None):
+    def __init__(self, q0=0.0, seed=None, explorer=None, alpha=ALPHA, gamma=GAMMA, eps_decay=EPS_DECAY):
         self.Q = np.full(Q_SHAPE, q0, dtype=np.float32)     # (20,20,4,3,3,3,3,5)
         self.eps = EPS_START
         self.rng = np.random.default_rng(seed)
         self.n_updates = 0 
         self.explorer = explorer
+        self.alpha = alpha
+        self.gamma = gamma
+        self.eps_decay = eps_decay
 
     # Epsilon-greedy action for one unit's state (a 7-tuple).
     def act(self, state, greedy=False):
@@ -38,12 +41,12 @@ class SarsaAgent:
 
     def update(self, s, a, r, s2, a2, done):
         self.n_updates += 1  
-        target = r if done else r + GAMMA * self.Q[s2 + (a2,)]
-        self.Q[s + (a,)] += ALPHA * (target - self.Q[s + (a,)])
+        target = r if done else r + self.gamma * self.Q[s2 + (a2,)]
+        self.Q[s + (a,)] += self.alpha * (target - self.Q[s + (a,)])
         
 
     def end_episode(self):
-        self.eps = max(EPS_END, self.eps * EPS_DECAY)       # decays once per episode
+        self.eps = max(EPS_END, self.eps * self.eps_decay)       # decays once per episode
         if self.explorer is not None:
             self.explorer.end_episode()
 
@@ -63,9 +66,9 @@ def evaluate(sim, policy, n_episodes=N_EVAL_EPISODES, run_seed=0):
     return np.array(rows)
 
 # Returns (agent, history, evals)
-def train_sarsa(sim, n_episodes=N_TRAIN_EPISODES, eval_every=100, eval_episodes=20, seed=0, exploration="egreedy", opt_init=False):
-    explorer = ExplorationPolicy(strategy=exploration, opt_init=opt_init, seed=seed)
-    agent = SarsaAgent(seed=seed, explorer=explorer)
+def train_sarsa(sim, n_episodes=N_TRAIN_EPISODES, eval_every=100, eval_episodes=20, seed=0, exploration="egreedy", opt_init=False, alpha=ALPHA, gamma=GAMMA, eps_decay=EPS_DECAY):
+    explorer = ExplorationPolicy(strategy=exploration, opt_init=opt_init, seed=seed, eps_decay=eps_decay)
+    agent = SarsaAgent(seed=seed, explorer=explorer, alpha=alpha, gamma=gamma, eps_decay=eps_decay)
     agent.Q = init_q_table(strategy=exploration, opt_init=opt_init).astype(np.float32)
     day_seeds = np.random.default_rng(seed)         # picks a fresh crime-day seed for each training episode
     history, evals = [], []
