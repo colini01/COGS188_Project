@@ -89,7 +89,10 @@ MOVE_TO_ACTION = {delta: a for a, delta in ACTIONS.items()} # Inverse of ACTIONS
 # ---------- experiments (section 12) ----------
 N_TRAIN_EPISODES = 2000
 N_EVAL_EPISODES = 100
-EVAL_SEED_OFFSET = 1000                # evaluation seed = run seed + 1000
+EVAL_SEED_OFFSET = 5_000_000               # evaluation seed = run * seed + 5000000
+# CHANGE FROM OG=1000. a low offset lets a policy be scored on days it trained on 
+# 5,000,000 keeps training and test days completely separate (we dont wantt overlap)
+
 TRAIN_SEEDS = [0, 1, 2, 3, 4]
 TUNE_SEEDS = [100, 101, 102]
 N_TUNE_EPISODES = 500
