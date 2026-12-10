@@ -21,8 +21,10 @@ def run_fullday(sim, policy, day_seed):
 
 #frac of 400 cells that at least 1 unit stepped on during the day (where a higher score is more spread out)
 def spread_score(visits):
-    total = visits.sum(axis=0)
-    return float((total > 0).mean())
+    total = visits.sum(axis=0)                         
+    v = total.ravel() / total.sum()                    
+    v = v[v > 0]                                       
+    return float(max(0.0, -(v * np.log(v)).sum() / np.log(GRID_ROWS * GRID_COLS)))
 
 # where crimes really happened vs where they were recorded, th coreelation
 def recorded_true_correlation(true,recorded):
